@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Propose des mises à jour des actions GitHub (y compris le SHA épinglé de la publication PyPI).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
