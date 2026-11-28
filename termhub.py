@@ -31,7 +31,7 @@ import unicodedata
 import _thread
 from pathlib import Path
 
-VERSION = "1.0"
+VERSION = "0.1.0"
 TCP_PORT = 5598
 DISC_PORT = 5599
 MAGIC = b"TERMHUB_DISCOVER_V1"
