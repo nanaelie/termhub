@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "termhub"
+version = "1.0.0"
+description = "Chat texte pour réseau local, dans le terminal. Zéro dépendance."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "termhub contributors" }]
+keywords = ["chat", "lan", "terminal", "wifi", "formation", "education"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Environment :: Console",
+    "Topic :: Communications :: Chat",
+]
+
+[project.scripts]
+termhub = "termhub:main"
+
+[tool.setuptools]
+py-modules = ["termhub"]
