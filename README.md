@@ -9,28 +9,10 @@ termhub est un chat texte en ligne de commande pour communiquer sur un réseau l
 
 ## Installation
 
-Avec pipx :
-
-```bash
-pipx install termhub
-```
-
-Ou avec pip :
+Avec pip :
 
 ```bash
 pip install termhub
-```
-
-Pour installer la version de développement :
-
-```bash
-pipx install git+https://github.com/nanaelie/termhub.git@dev
-```
-
-Il est également possible de lancer le fichier directement, sans installation :
-
-```bash
-python termhub.py
 ```
 
 ## Démarrage rapide
@@ -56,7 +38,7 @@ termhub --nick amina
 ```bash
 termhub
 termhub start
-termhub start --name "Salle de formation" --max 20
+termhub start --name "Salle001" --max 20
 termhub start --password
 termhub start --headless
 termhub scan
@@ -114,25 +96,6 @@ Le pare-feu de l'ordinateur qui héberge le salon doit autoriser ces deux ports 
 - Le mot de passe, lorsqu'il est activé, est vérifié avec une preuve HMAC-SHA256 et un défi aléatoire. Il n'est pas transmis en clair.
 - Les messages ne sont pas chiffrés. N'utilisez pas termhub pour transmettre des informations confidentielles.
 - Le salon s'arrête lorsque son hôte quitte le programme. Utilisez le mode `--headless` sur une machine dédiée pour maintenir un salon actif.
-
-## Développement
-
-```bash
-git clone https://github.com/nanaelie/termhub.git
-cd termhub
-git switch dev
-python termhub.py
-pip install -e .
-```
-
-Les changements sont développés sur la branche `dev`, puis proposés à la branche `main` par pull request.
-
-## Publication
-
-1. Mettre à jour la version dans `pyproject.toml`.
-2. Fusionner les changements dans `main`.
-3. Créer une release GitHub avec un tag correspondant à la version, par exemple `v0.2.0`.
-4. Le workflow de publication vérifie la correspondance entre le tag et la version du paquet avant de publier sur PyPI.
 
 ## Licence
 

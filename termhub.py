@@ -46,6 +46,7 @@ HANDSHAKE_TIMEOUT = 10
 NICK_RE = re.compile(r"^[A-Za-z0-9_-]{2,16}$")
 RESERVED = {"server", "serveur", "system", "admin", "root", "ctl", "termhub"}
 ADMIN_FILE = Path.home() / ".termhub_admin"
+
 def clean(s, limit):
     """Supprime TOUS les caracteres de controle/format (ESC, \\n, bidi...) :
     empeche l'injection de sequences ANSI ou le faux affichage dans le terminal."""
