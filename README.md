@@ -1,123 +1,139 @@
 # termhub
 
-Chat texte pour réseau local, dans le terminal. Python 3.8+, aucune dépendance.
+termhub est un chat texte en ligne de commande pour communiquer sur un réseau local. Il permet à plusieurs personnes connectées au même Wi-Fi ou réseau Ethernet de rejoindre un salon sans créer de compte ni échanger leurs adresses IP.
 
-Pensé pour les salles de formation : tout le monde est sur le même WiFi, on lance une
-commande, et on peut discuter et partager du texte sans échanger de numéros ni créer de comptes.
-Il sert aussi à n'importe quel réseau local (bureau, maison, atelier).
-
-> **État** : version 0.1.0. Testé en local sous Linux (serveur, protocole et protections).
-> Pas encore validé sur Windows/macOS ni sur un vrai WiFi : voir [Limites connues](#limites-connues).
+- Python 3.8 ou plus récent
+- Aucune dépendance externe
+- Communication par TCP et découverte automatique par UDP
+- Messages texte uniquement
 
 ## Installation
+
+Avec pipx :
 
 ```bash
 pipx install termhub
 ```
 
-`pipx` installe la commande `termhub` dans un environnement isolé. Sans `pipx` : `pip install termhub`.
-
-Pour la version en cours de développement (branche `main`) :
+Ou avec pip :
 
 ```bash
-pipx install git+https://github.com/nanaelie/termhub.git
+pip install termhub
 ```
 
-(sous Windows, cette variante demande que Git soit installé).
+Pour installer la version de développement :
 
-Sans rien installer : `python termhub.py`, le fichier est autonome.
+```bash
+pipx install git+https://github.com/nanaelie/termhub.git@dev
+```
 
-Mise à jour : `pipx upgrade termhub`. Désinstallation : `pipx uninstall termhub`.
+Il est également possible de lancer le fichier directement, sans installation :
+
+```bash
+python termhub.py
+```
 
 ## Démarrage rapide
 
-Chacun lance simplement :
+Sur chaque ordinateur du réseau, exécutez :
 
 ```bash
 termhub
 ```
 
-La première personne démarre le salon (elle en devient l'hôte), les suivantes le trouvent
-automatiquement et s'y connectent. Pas d'adresse IP à échanger.
+Le premier utilisateur démarre automatiquement un salon et en devient l'hôte. Les autres utilisateurs détectent ce salon et le rejoignent.
 
-## Utilisation
+Pour choisir un pseudo :
 
 ```bash
-termhub                       # cherche un salon ; s'il n'y en a pas, en démarre un
-termhub start --max 20        # démarre un salon pour 20 personnes (vous êtes l'hôte/admin)
-termhub start --password --name "Salle 1"   # salon protégé par mot de passe
-termhub start --headless      # serveur seul, sans chat (machine dédiée)
-termhub stop                  # arrête le serveur local
-termhub scan                  # liste les salons du réseau
-termhub join --host 192.168.1.10 --nick amina   # connexion directe par IP
+termhub --nick amina
 ```
 
-| Option | Commande | Effet |
-|---|---|---|
-| `--max N` | `start` | nombre maximum de connectés (1 à 500, 30 par défaut) |
-| `--name` | `start` | nom du salon affiché aux autres |
-| `--password` | `start` | demande un mot de passe (ou variable `TERMHUB_PASSWORD`) |
-| `--headless` | `start` | serveur seul, sans client de chat |
-| `--port`, `--bind` | `start` | port TCP (5598 par défaut) et adresse d'écoute |
-| `--allow-public` | `start` | accepte aussi les IP publiques (déconseillé) |
-| `--host`, `--port` | `join` | se connecter directement à une IP |
-| `--nick` | `join`, `start` | choisir son pseudo |
-| `--no-host` | `join` | ne pas démarrer de salon si aucun n'est trouvé |
+## Commandes
 
-La découverte automatique utilise une diffusion UDP (port 5599) ; le chat utilise le port TCP 5598.
+### Gestion du salon
 
-## Commandes dans le chat
+```bash
+termhub
+termhub start
+termhub start --name "Salle de formation" --max 20
+termhub start --password
+termhub start --headless
+termhub scan
+termhub join --host 192.168.1.10 --nick amina
+termhub stop
+```
 
-| Commande | Effet |
+| Commande / option | Description |
 |---|---|
-| `/help` | aide |
-| `/list` | qui est connecté |
-| `/nick <nom>` | changer de pseudo |
-| `/w <nom> <msg>` | message privé |
-| `/me <action>` | action (`* nom action`) |
-| `/q` | quitter |
-| `/kick <nom>`, `/ban <nom>`, `/say <annonce>`, `/stop` | hôte uniquement |
+| `termhub` | Recherche un salon ou en démarre un si aucun n'est trouvé. |
+| `start` | Démarre un salon. |
+| `start --name NOM` | Définit le nom du salon. |
+| `start --max N` | Définit le nombre maximal de participants (1 à 500, 30 par défaut). |
+| `start --password` | Demande un mot de passe au démarrage. |
+| `TERMHUB_PASSWORD` | Permet de fournir le mot de passe via une variable d'environnement. |
+| `start --headless` | Démarre le serveur sans ouvrir le client de chat. |
+| `start --port PORT` | Définit le port TCP du salon (5598 par défaut). |
+| `start --bind ADRESSE` | Définit l'adresse réseau d'écoute. |
+| `start --allow-public` | Autorise les connexions depuis des adresses IP publiques. À éviter sur un réseau non maîtrisé. |
+| `join --host IP` | Rejoint directement un serveur par son adresse IP. |
+| `join --port PORT` | Définit le port du serveur distant. |
+| `join --nick NOM` | Choisit un pseudo. |
+| `join --no-host` | N'ouvre pas de salon si aucun salon n'est détecté. |
+| `scan` | Affiche les salons détectés sur le réseau. |
+| `stop` | Arrête le serveur local lancé depuis cet ordinateur. |
 
-## Sécurité
+### Commandes dans le chat
 
-- **Texte uniquement** : le protocole ne transporte que des messages ; rien n'est jamais exécuté, aucun fichier n'est échangé.
-- **Nettoyage** : tous les caractères de contrôle (séquences ANSI, retours à la ligne, bidi) sont supprimés côté serveur *et* côté client.
-- **Limites** : 500 caractères/message, ligne max 2 Ko, anti-flood (rafale de 5, puis 1 msg/s ; déconnexion après 10 refus), 3 connexions max par IP, `--max` connectés au total, 10 s pour se présenter, déconnexion après 5 min d'inactivité.
-- **Réseau local seulement** : les IP publiques sont refusées (sauf `--allow-public`, déconseillé).
-- **Mot de passe optionnel** : preuve HMAC-SHA256 avec défi aléatoire, le mot de passe ne circule jamais en clair ; 5 échecs = bannissement de l'IP.
-- **Pseudos** : 2-16 caractères `A-Za-z0-9_-`, uniques, noms réservés (`admin`, `server`…) interdits, donc pas d'usurpation.
-- **Droits d'hôte** : seul un processus local connaissant le jeton secret (fichier `~/.termhub_admin`, droits 600) est admin. Aucun client distant ne peut le devenir.
-- Les adresses IP ne sont visibles que de l'hôte (`/list`).
+| Commande | Description |
+|---|---|
+| `/help` | Affiche l'aide. |
+| `/list` | Affiche les participants connectés. |
+| `/nick NOM` | Change de pseudo. |
+| `/w NOM MESSAGE` | Envoie un message privé. |
+| `/me ACTION` | Envoie une action. |
+| `/q` | Quitte le salon. |
+| `/kick NOM` | Expulse un participant (hôte uniquement). |
+| `/ban NOM` | Bannit l'adresse IP d'un participant (hôte uniquement). |
+| `/say MESSAGE` | Envoie une annonce à tous les participants (hôte uniquement). |
+| `/stop` | Arrête le salon (hôte uniquement). |
 
-## Limites connues
+## Fonctionnement réseau
 
-- Les messages **ne sont pas chiffrés** (comme sur n'importe quel chat LAN sans TLS) : ne pas y mettre de secrets.
-- Si l'hôte quitte, le salon s'arrête. Pour un salon permanent : `start --headless` sur une machine dédiée.
-- Certains WiFi bloquent la communication entre appareils (« isolation des clients ») : à désactiver sur la box/borne.
-- Le pare-feu de l'hôte doit autoriser TCP 5598 et UDP 5599.
-- Testé sous Linux uniquement pour l'instant ; les retours sous Windows et macOS sont les bienvenus.
+La découverte automatique des salons utilise UDP sur le port 5599. Les échanges du chat utilisent TCP sur le port 5598.
+
+Le pare-feu de l'ordinateur qui héberge le salon doit autoriser ces deux ports sur le réseau local. Certains routeurs Wi-Fi activent l'isolation des clients, ce qui empêche les appareils de communiquer entre eux. Cette option doit être désactivée pour utiliser termhub.
+
+## Sécurité et limites
+
+- Le protocole transporte uniquement du texte. Aucun fichier n'est envoyé et aucune commande reçue n'est exécutée.
+- Les caractères de contrôle et de formatage sont filtrés pour empêcher l'injection de séquences de terminal.
+- Les messages sont limités à 500 caractères.
+- Le serveur applique une limite de débit et limite le nombre de connexions par adresse IP.
+- Les connexions provenant d'adresses IP publiques sont refusées par défaut.
+- Le mot de passe, lorsqu'il est activé, est vérifié avec une preuve HMAC-SHA256 et un défi aléatoire. Il n'est pas transmis en clair.
+- Les messages ne sont pas chiffrés. N'utilisez pas termhub pour transmettre des informations confidentielles.
+- Le salon s'arrête lorsque son hôte quitte le programme. Utilisez le mode `--headless` sur une machine dédiée pour maintenir un salon actif.
 
 ## Développement
 
 ```bash
 git clone https://github.com/nanaelie/termhub.git
 cd termhub
-python termhub.py            # lancement direct, sans installation
-pip install -e .             # ou installation locale modifiable
+git switch dev
+python termhub.py
+pip install -e .
 ```
 
-Les modifications se font sur la branche `dev`, puis une pull request vers `main`.
+Les changements sont développés sur la branche `dev`, puis proposés à la branche `main` par pull request.
 
-**Publier une version** :
+## Publication
 
-1. Changer `version` dans `pyproject.toml` (ex. `0.2.0`) et fusionner dans `main`.
-2. Créer sur GitHub une release avec le tag correspondant (`v0.2.0`).
-3. Le workflow `publish.yml` vérifie que le tag égale la version du paquet, construit, puis publie sur PyPI.
-   Un tag qui ne correspond pas bloque la publication.
-
-Le workflow peut aussi être lancé à la main (onglet Actions, « Run workflow ») : il construit le paquet
-sans jamais publier.
+1. Mettre à jour la version dans `pyproject.toml`.
+2. Fusionner les changements dans `main`.
+3. Créer une release GitHub avec un tag correspondant à la version, par exemple `v0.2.0`.
+4. Le workflow de publication vérifie la correspondance entre le tag et la version du paquet avant de publier sur PyPI.
 
 ## Licence
 
-MIT, voir [LICENSE](LICENSE).
+Ce projet est distribué sous licence MIT. Voir le fichier [LICENSE](LICENSE).
