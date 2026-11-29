@@ -460,30 +460,18 @@ class Chat:
         self.is_admin = bool(w.get("admin"))
         self.alive = True
         if w.get("notice"):
-            self.show_message("warning", clean(w["notice"], 200))
+            self.show("!! " + clean(w["notice"], 200))
         users = [clean(u, 16) for u in w.get("users", []) if isinstance(u, str)]
         print("Connecte a '%s' en tant que [%s]."
               % (self.server_name, self.nick))
         print("Utilisateurs : %s"
                     % (", ".join(users)))
 
-    def timestamp(self):
-        value = time.strftime("%H:%M")
-        return value[1:] if value.startswith("0") else value
-
-    def prompt(self):
-        return "[%s:%s]>> " % (self.nick, self.timestamp())
-
-    def show_message(self, sender, message, arrow=">>", clear_input=False):
+    def show(self, text):
         with self.plock:
-            line = "[%s:%s]%s %s" % (sender, self.timestamp(), arrow, message)
-            if READLINE_AVAILABLE:
-                sys.stdout.write("\r\033[2K" + line + "\n")
-                readline.redisplay()
-            else:
-                cols = shutil.get_terminal_size((80, 20)).columns - 1
-                prefix = "\r\033[2K" if clear_input else "\r"
-                sys.stdout.write(prefix + line + " " * max(0, cols - len(line)) + "\n" + self.prompt())
+            cols = shutil.get_terminal_size((80, 20)).columns - 1
+            line = time.strftime("%H:%M ") + text
+            sys.stdout.write("\r" + line + " " * max(0, cols - len(line)) + "\n> ")
             sys.stdout.flush()
 
     def reader(self):
@@ -493,18 +481,18 @@ class Chat:
                 break
             t = m.get("t")
             if t == "msg":
-                self.show_message(clean(m.get("from"), 16), clean(m.get("text"), MAX_MSG))
+                self.show("[%s]: %s" % (clean(m.get("from"), 16), clean(m.get("text"), MAX_MSG)))
             elif t == "me":
-                self.show_message(clean(m.get("from"), 16), "* " + clean(m.get("text"), MAX_MSG))
+                self.show("* %s %s" % (clean(m.get("from"), 16), clean(m.get("text"), MAX_MSG)))
             elif t == "dm":
-                self.show_message(clean(m.get("from"), 16) + "/info", "[prive] " + clean(m.get("text"), MAX_MSG))
+                self.show("[%s -> vous]: %s" % (clean(m.get("from"), 16), clean(m.get("text"), MAX_MSG)))
             elif t == "sys":
-                self.show_message("info", clean(m.get("m"), 300))
+                self.show("** " + clean(m.get("m"), 300))
             elif t == "err":
-                self.show_message("warning", clean(m.get("m"), 300))
+                self.show("!! " + clean(m.get("m"), 300))
             elif t == "users":
                 us = [clean(u, 40) for u in m.get("users", []) if isinstance(u, str)]
-                self.show_message("info", "Connectes (%d) : %s" % (len(us), ", ".join(us)))
+                self.show("Connectes (%d) : %s" % (len(us), ", ".join(us)))
         if self.alive:
             self.alive = False
             print("\nConnexion perdue. (appuyez sur Entree si le terminal ne se ferme pas)")
@@ -564,7 +552,7 @@ class Chat:
         try:
             while self.alive:
                 try:
-                    line = input(self.prompt())
+                    line = input(f"[{self.nick}] >> ")
                 except EOFError:
                     break
                 line = line.strip()
@@ -575,7 +563,6 @@ class Chat:
                         break
                 else:
                     self.send({"t": "msg", "text": line})
-                    self.show_message(self.nick, line, "<<", clear_input=True)
         except (KeyboardInterrupt, OSError):
             pass
         finally:
