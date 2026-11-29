@@ -94,7 +94,7 @@ class Discovery(asyncio.DatagramProtocol):
     def datagram_received(self, data, addr):
         if data != MAGIC or not self.srv.ip_ok(addr[0]):
             return
-        info = {"name": self.srv.name, "port": self.srv.port,
+        info = {"id": self.srv.discovery_id, "name": self.srv.name, "port": self.srv.port,
                 "auth": bool(self.srv.password),
                 "users": len(self.srv.users), "max": self.srv.max}
         try:
@@ -114,6 +114,7 @@ class Server:
         self.banned = set()
         self.fails = {}
         self.token = secrets.token_hex(16)
+        self.discovery_id = secrets.token_hex(8)
         self.stop_ev = None
         self.loop = None
 
@@ -370,7 +371,7 @@ def discover(wait=1.5):
             s.sendto(MAGIC, (t, DISC_PORT))
         except OSError:
             pass
-    found, end = {}, time.time() + wait
+    found, instances, end = {}, {}, time.time() + wait
     while time.time() < end:
         try:
             data, addr = s.recvfrom(2048)
@@ -383,10 +384,19 @@ def discover(wait=1.5):
             port = int(info["port"])
             if not 1 <= port <= 65535:
                 continue
-            found[(addr[0], port)] = {"name": clean(info.get("name"), 32) or "?",
-                                      "auth": bool(info.get("auth")),
-                                      "users": int(info.get("users", 0)),
-                                      "max": int(info.get("max", 0))}
+            key = (addr[0], port)
+            instance = info.get("id")
+            if isinstance(instance, str) and instance:
+                previous = instances.get(instance)
+                if previous:
+                    if previous[0] != "127.0.0.1" or addr[0] == "127.0.0.1":
+                        continue
+                    found.pop(previous, None)
+                instances[instance] = key
+            found[key] = {"name": clean(info.get("name"), 32) or "?",
+                          "auth": bool(info.get("auth")),
+                          "users": int(info.get("users", 0)),
+                          "max": int(info.get("max", 0))}
         except Exception:
             continue
     s.close()
