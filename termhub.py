@@ -662,6 +662,7 @@ def cmd_join(a):
 
 def main():
     ap = argparse.ArgumentParser(prog="termhub", description="Chat LAN dans le terminal.")
+    ap.add_argument("-v", "--version", action="version", version="%(prog)s " + VERSION)
     sub = ap.add_subparsers(dest="cmd")
 
     j = sub.add_parser("join", help="rejoindre un salon (defaut)")
