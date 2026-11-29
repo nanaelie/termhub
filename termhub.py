@@ -688,7 +688,7 @@ def main():
     sub.add_parser("scan", help="lister les salons du reseau").set_defaults(fn=cmd_scan)
 
     argv = sys.argv[1:]
-    if not argv or argv[0] not in ("join", "start", "stop", "scan", "-h", "--help"):
+    if not argv or argv[0] not in ("join", "start", "stop", "scan", "-h", "--help", "-v", "--version"):
         argv = ["join"] + argv
     a = ap.parse_args(argv)
     if a.cmd == "start" and not 1 <= a.max <= 500:
