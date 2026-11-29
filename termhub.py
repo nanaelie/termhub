@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 termhub - chat texte en reseau local, dans le terminal.
 Python 3.8+, bibliotheque standard uniquement.
@@ -41,7 +40,7 @@ MAX_MSG = 500
 MAX_PER_IP = 3
 DEFAULT_MAX = 30
 RATE_BURST = 5
-RATE_PER_SEC = 1.0       # debit moyen (messages/seconde)
+RATE_PER_SEC = 1.0
 IDLE_TIMEOUT = 300
 HANDSHAKE_TIMEOUT = 10
 NICK_RE = re.compile(r"^[A-Za-z0-9_-]{2,16}$")
@@ -331,7 +330,7 @@ class Server:
             transport, _ = await self.loop.create_datagram_endpoint(
                 lambda: Discovery(self), local_addr=(self.bind, DISC_PORT), allow_broadcast=True)
         except Exception as e:
-            # decouverte indisponible : la connexion par --host reste possible
+
             print("(decouverte automatique indisponible : %s)" % e)
         try:
             fd = os.open(str(ADMIN_FILE), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
