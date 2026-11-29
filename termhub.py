@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import inspect
 import os
 import random
 import re
@@ -24,7 +25,12 @@ import time
 import unicodedata
 import _thread
 from pathlib import Path
-import readline
+
+try:
+    import readline
+    READLINE_AVAILABLE = True
+except ImportError:
+    READLINE_AVAILABLE = False
 
 VERSION = "0.1.1"
 TCP_PORT = 5598
@@ -528,6 +534,8 @@ class Chat:
         return True
 
     def run(self):
+        if not READLINE_AVAILABLE:
+            print("Attention : readline est indisponible. L'edition de la ligne de commande peut etre limitee : retour arriere et deplacements du curseur peuvent ne pas fonctionner correctement.", file=sys.stderr)
         threading.Thread(target=self.reader, daemon=True).start()
         threading.Thread(target=self.pinger, daemon=True).start()
         print("Tapez /help pour les commandes, /q pour quitter.")
@@ -662,8 +670,14 @@ def cmd_join(a):
     chat.run()
     return 0
 
+class NoColorArgumentParser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        if "color" in inspect.signature(argparse.ArgumentParser).parameters:
+            kwargs["color"] = False
+        super().__init__(*args, **kwargs)
+
 def main():
-    ap = argparse.ArgumentParser(prog="termhub", description="Chat LAN dans le terminal.", color=False)
+    ap = NoColorArgumentParser(prog="termhub", description="Chat LAN dans le terminal.")
     ap.add_argument("-v", "--version", action="version", version="%(prog)s " + VERSION)
     sub = ap.add_subparsers(dest="cmd")
 
