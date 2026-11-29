@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 termhub - chat texte en reseau local, dans le terminal.
 Python 3.8+, bibliotheque standard uniquement.
@@ -36,20 +35,17 @@ TCP_PORT = 5598
 DISC_PORT = 5599
 MAGIC = b"TERMHUB_DISCOVER_V1"
 
-MAX_LINE = 2048          # taille max d'une ligne recue par le serveur
-MAX_MSG = 500            # taille max d'un message
-MAX_PER_IP = 3           # connexions simultanees par IP (hors loopback)
+MAX_LINE = 2048
+MAX_MSG = 500
+MAX_PER_IP = 3
 DEFAULT_MAX = 30
-RATE_BURST = 5           # rafale autorisee
-RATE_PER_SEC = 1.0       # debit moyen (messages/seconde)
-IDLE_TIMEOUT = 300       # secondes sans rien recevoir -> deconnexion
+RATE_BURST = 5
+RATE_PER_SEC = 1.0
+IDLE_TIMEOUT = 300
 HANDSHAKE_TIMEOUT = 10
 NICK_RE = re.compile(r"^[A-Za-z0-9_-]{2,16}$")
 RESERVED = {"server", "serveur", "system", "admin", "root", "ctl", "termhub"}
 ADMIN_FILE = Path.home() / ".termhub_admin"
-
-
-# ----------------------------------------------------------------- utilitaires
 def clean(s, limit):
     """Supprime TOUS les caracteres de controle/format (ESC, \\n, bidi...) :
     empeche l'injection de sequences ANSI ou le faux affichage dans le terminal."""
@@ -57,7 +53,6 @@ def clean(s, limit):
         return ""
     s = "".join(ch for ch in s if unicodedata.category(ch)[0] != "C")
     return s.strip()[:limit]
-
 
 def local_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -69,16 +64,11 @@ def local_ip():
     finally:
         s.close()
 
-
 def proof_for(password, nonce):
     return hmac.new(password.encode(), nonce.encode(), hashlib.sha256).hexdigest()
 
-
 def err(msg):
     return {"t": "err", "m": msg}
-
-
-# --------------------------------------------------------------------- SERVEUR
 class Conn:
     __slots__ = ("r", "w", "ip", "nick", "admin", "tokens", "last", "strikes")
 
@@ -89,7 +79,6 @@ class Conn:
         self.tokens = float(RATE_BURST)
         self.last = time.monotonic()
         self.strikes = 0
-
 
 class Discovery(asyncio.DatagramProtocol):
     def __init__(self, srv):
@@ -110,23 +99,21 @@ class Discovery(asyncio.DatagramProtocol):
         except Exception:
             pass
 
-
 class Server:
     def __init__(self, name, max_clients, password, bind, port, allow_public):
         self.name = clean(name, 32) or "termhub"
         self.max = max_clients
         self.password = password or ""
         self.bind, self.port, self.allow_public = bind, port, allow_public
-        self.users = {}      # nick.lower() -> Conn
+        self.users = {}
         self.conns = set()
         self.per_ip = {}
         self.banned = set()
         self.fails = {}
-        self.token = secrets.token_hex(16)   # secret admin local
+        self.token = secrets.token_hex(16)
         self.stop_ev = None
         self.loop = None
 
-    # -- securite reseau
     def ip_ok(self, ip):
         if self.allow_public:
             return True
@@ -136,10 +123,9 @@ class Server:
             return False
         return a.is_private or a.is_loopback or a.is_link_local
 
-    # -- envoi
     def send(self, c, obj):
         try:
-            if c.w.transport.get_write_buffer_size() > 65536:   # client trop lent
+            if c.w.transport.get_write_buffer_size() > 65536:
                 c.w.close()
                 return
             c.w.write((json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8"))
@@ -177,10 +163,9 @@ class Server:
                 return None
             m = json.loads(line.decode("utf-8"))
             return m if isinstance(m, dict) else None
-        except Exception:        # timeout, ligne trop longue, JSON invalide...
+        except Exception:
             return None
 
-    # -- connexion d'un client
     async def handle(self, reader, writer):
         peer = writer.get_extra_info("peername") or ("?", 0)
         ip = peer[0]
@@ -193,7 +178,7 @@ class Server:
             if ip in self.banned:
                 self.send(c, err("Vous etes banni de ce salon."))
                 return
-            if len(self.conns) >= self.max + 10:     # garde-fou avant authentification
+            if len(self.conns) >= self.max + 10:
                 self.send(c, err("Serveur occupe."))
                 return
             if not loop_ip and self.per_ip.get(ip, 0) >= MAX_PER_IP:
@@ -225,11 +210,11 @@ class Server:
                     n = self.fails[ip] = self.fails.get(ip, 0) + 1
                     if n >= 5:
                         self.banned.add(ip)
-                    await asyncio.sleep(1)           # freine le brute-force
+                    await asyncio.sleep(1)
                     self.send(c, err("Mot de passe incorrect."))
                     return
 
-            if len(self.users) >= self.max:          # pas d'await entre ce test et l'inscription
+            if len(self.users) >= self.max:
                 self.send(c, err("Salon plein."))
                 return
 
@@ -265,7 +250,6 @@ class Server:
             except Exception:
                 pass
 
-    # -- commandes (retourne False pour deconnecter)
     def dispatch(self, c, m):
         t = m.get("t")
         if t == "ping":
@@ -346,7 +330,7 @@ class Server:
             transport, _ = await self.loop.create_datagram_endpoint(
                 lambda: Discovery(self), local_addr=(self.bind, DISC_PORT), allow_broadcast=True)
         except Exception as e:
-            # decouverte indisponible : la connexion par --host reste possible
+
             print("(decouverte automatique indisponible : %s)" % e)
         try:
             fd = os.open(str(ADMIN_FILE), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -370,9 +354,6 @@ class Server:
             ADMIN_FILE.unlink()
         except OSError:
             pass
-
-
-# ---------------------------------------------------------------- DECOUVERTE
 def discover(wait=1.5):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
@@ -407,9 +388,6 @@ def discover(wait=1.5):
             continue
     s.close()
     return found
-
-
-# -------------------------------------------------------------------- CLIENT
 class Chat:
     def __init__(self, host, port, nick="", password=None, admin=None, ctl=None):
         self.host, self.port, self.nick = host, port, nick or ""
@@ -580,9 +558,6 @@ class Chat:
             except OSError:
                 pass
             print("Deconnecte.")
-
-
-# ----------------------------------------------------------------------- CLI
 def start_host(max_clients=DEFAULT_MAX, name=None, ask_password=False, port=TCP_PORT,
                bind="0.0.0.0", allow_public=False, nick="", headless=False):
     password = os.environ.get("TERMHUB_PASSWORD") or None
@@ -624,7 +599,6 @@ def start_host(max_clients=DEFAULT_MAX, name=None, ask_password=False, port=TCP_
     t.join(3)
     return 0
 
-
 def cmd_start(a):
     try:
         return start_host(a.max, a.name, a.password, a.port, a.bind,
@@ -632,7 +606,6 @@ def cmd_start(a):
     except OSError as e:
         print("Impossible de demarrer le serveur (%s). Un salon tourne peut-etre deja ici." % e)
         return 1
-
 
 def cmd_scan(a):
     found = discover()
@@ -644,7 +617,6 @@ def cmd_scan(a):
                                         "  [mot de passe]" if i["auth"] else ""))
     return 0
 
-
 def cmd_stop(a):
     try:
         info = json.loads(ADMIN_FILE.read_text())
@@ -654,7 +626,6 @@ def cmd_stop(a):
     except Exception:
         print("Aucun serveur termhub local a arreter.")
         return 1
-
 
 def cmd_join(a):
     host, port = a.host, a.port
@@ -668,7 +639,7 @@ def cmd_join(a):
             try:
                 return start_host(nick=a.nick)
             except OSError:
-                found = discover()      # quelqu'un vient de le demarrer
+                found = discover()
                 if not found:
                     print("Impossible de demarrer ou rejoindre un salon.")
                     return 1
@@ -692,7 +663,6 @@ def cmd_join(a):
         return 1
     chat.run()
     return 0
-
 
 def main():
     ap = argparse.ArgumentParser(prog="termhub", description="Chat LAN dans le terminal.")
@@ -727,7 +697,6 @@ def main():
     if a.cmd == "start" and not 1 <= a.max <= 500:
         ap.error("--max doit etre entre 1 et 500")
     sys.exit(a.fn(a))
-
 
 if __name__ == "__main__":
     main()
