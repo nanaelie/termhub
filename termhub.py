@@ -1,15 +1,10 @@
 #!/usr/bin/env python3
+
 """
 termhub - chat texte en reseau local, dans le terminal.
 Python 3.8+, bibliotheque standard uniquement.
-
-  python termhub.py                 -> cherche un salon sur le reseau, sinon en demarre un
-  python termhub.py start --max 20  -> demarre un salon (vous en etes l'hote/admin)
-  python termhub.py start --headless-> serveur seul (sans chat)
-  python termhub.py stop            -> arrete le serveur local
-  python termhub.py scan            -> liste les salons du reseau
-  python termhub.py join --host IP  -> se connecter directement a une IP
 """
+
 import argparse
 import asyncio
 import getpass
@@ -30,7 +25,7 @@ import unicodedata
 import _thread
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 TCP_PORT = 5598
 DISC_PORT = 5599
 MAGIC = b"TERMHUB_DISCOVER_V1"
