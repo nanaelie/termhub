@@ -450,7 +450,7 @@ class Chat:
         self.is_admin = bool(w.get("admin"))
         self.alive = True
         if w.get("notice"):
-            print("!! " + clean(w["notice"], 200))
+            self.show_message("warning", clean(w["notice"], 200))
         users = [clean(u, 16) for u in w.get("users", []) if isinstance(u, str)]
         print("Connecte a '%s' en tant que [%s]."
               % (self.server_name, self.nick))
@@ -458,7 +458,8 @@ class Chat:
                     % (", ".join(users)))
 
     def timestamp(self):
-        return time.strftime("%H:%M").lstrip("0")
+        value = time.strftime("%H:%M")
+        return value[1:] if value.startswith("0") else value
 
     def prompt(self):
         return "[%s:%s]>> " % (self.nick, self.timestamp())
