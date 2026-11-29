@@ -464,16 +464,16 @@ class Chat:
     def prompt(self):
         return "[%s:%s]>> " % (self.nick, self.timestamp())
 
-    def show_message(self, sender, message, arrow=">>"):
+    def show_message(self, sender, message, arrow=">>", clear_input=False):
         with self.plock:
             line = "[%s:%s]%s %s" % (sender, self.timestamp(), arrow, message)
             if READLINE_AVAILABLE:
-                current = readline.get_line_buffer()
-                sys.stdout.write("\r" + line + "\n" + self.prompt() + current)
+                sys.stdout.write("\r\033[2K" + line + "\n")
                 readline.redisplay()
             else:
                 cols = shutil.get_terminal_size((80, 20)).columns - 1
-                sys.stdout.write("\r" + line + " " * max(0, cols - len(line)) + "\n" + self.prompt())
+                prefix = "\r\033[2K" if clear_input else "\r"
+                sys.stdout.write(prefix + line + " " * max(0, cols - len(line)) + "\n" + self.prompt())
             sys.stdout.flush()
 
     def reader(self):
@@ -565,7 +565,7 @@ class Chat:
                         break
                 else:
                     self.send({"t": "msg", "text": line})
-                    self.show_message(self.nick, line, "<<")
+                    self.show_message(self.nick, line, "<<", clear_input=True)
         except (KeyboardInterrupt, OSError):
             pass
         finally:
