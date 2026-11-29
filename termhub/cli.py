@@ -1,12 +1,20 @@
 import argparse
+import inspect
 import sys
 
-from termhub import adminfile
+from termhub import __version__, adminfile
 from termhub.client import Chat, discover, request_stop
 from termhub.config import DEFAULT_MAX, MAX_CLIENTS_LIMIT, TCP_PORT
 from termhub.host import start_host
 
-COMMANDS = ("join", "start", "stop", "scan", "-h", "--help")
+COMMANDS = ("join", "start", "stop", "scan", "-h", "--help", "-v", "--version")
+
+
+class NoColorArgumentParser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        if "color" in inspect.signature(argparse.ArgumentParser).parameters:
+            kwargs["color"] = False
+        super().__init__(*args, **kwargs)
 
 
 def cmd_start(args):
@@ -97,7 +105,9 @@ def cmd_join(args):
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="termhub", description="Chat LAN dans le terminal.")
+    parser = NoColorArgumentParser(prog="termhub", description="Chat LAN dans le terminal.")
+    parser.add_argument("-v", "--version", action="version",
+                        version="%(prog)s " + __version__)
     sub = parser.add_subparsers(dest="cmd")
 
     join = sub.add_parser("join", help="rejoindre un salon (defaut)")

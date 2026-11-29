@@ -64,7 +64,6 @@ def start_host(max_clients=DEFAULT_MAX, name=None, ask_password=False, port=TCP_
     ip = local_ip()
     print("Salon '%s' demarre (max %d) sur %s:%d%s" % (
         server.name, max_clients, ip, port, " [protege par mot de passe]" if password else ""))
-    print("Les autres lancent simplement :  termhub   (ou termhub join --host %s)" % ip)
     if headless:
         print("Mode serveur seul. Ctrl+C ou 'termhub stop' pour arreter.")
         return _wait_headless(server, thread)

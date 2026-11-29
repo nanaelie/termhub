@@ -10,6 +10,13 @@ from termhub.client.render import render
 from termhub.config import NICK_MAX, PING_INTERVAL
 from termhub.sanitize import clean
 
+try:
+    # WARNING: l'import de readline active l'edition de ligne de input() ; absent sous certains Windows.
+    import readline
+    READLINE_AVAILABLE = True
+except ImportError:
+    READLINE_AVAILABLE = False
+
 
 class Chat:
     def __init__(self, host, port, nick="", password=None, admin=None):
@@ -25,10 +32,10 @@ class Chat:
         self.is_admin = bool(welcome.get("admin"))
         self.alive = True
         if welcome.get("notice"):
-            print("!! " + clean(welcome["notice"], 200))
+            self.show("!! " + clean(welcome["notice"], 200))
         users = [clean(u, NICK_MAX) for u in welcome.get("users", []) if isinstance(u, str)]
-        print("Connecte a '%s' en tant que [%s]. Utilisateurs : %s"
-              % (self.conn.server_name, self.nick, ", ".join(users)))
+        print("Connecte a '%s' en tant que [%s]." % (self.conn.server_name, self.nick))
+        print("Utilisateurs : %s" % ", ".join(users))
 
     def show(self, text):
         with self.print_lock:
@@ -78,13 +85,17 @@ class Chat:
         return True
 
     def run(self):
+        if not READLINE_AVAILABLE:
+            print("Attention : readline est indisponible. L'edition de la ligne de commande "
+                  "peut etre limitee : retour arriere et deplacements du curseur peuvent ne "
+                  "pas fonctionner correctement.", file=sys.stderr)
         threading.Thread(target=self.reader, daemon=True).start()
         threading.Thread(target=self.pinger, daemon=True).start()
         print("Tapez /help pour les commandes, /q pour quitter.")
         try:
             while self.alive:
                 try:
-                    line = input("> ")
+                    line = input("[%s] >> " % self.nick)
                 except EOFError:
                     break
                 line = line.strip()

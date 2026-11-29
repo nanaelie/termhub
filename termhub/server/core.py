@@ -30,6 +30,7 @@ class Server:
         self.banned = set()
         self.fails = {}
         self.token = secrets.token_hex(16)
+        self.discovery_id = secrets.token_hex(8)
         self.stop_ev = None
         self.loop = None
 
@@ -37,8 +38,8 @@ class Server:
         return ip_allowed(ip, self.allow_public)
 
     def info(self):
-        return {"name": self.name, "port": self.port, "auth": bool(self.password),
-                "users": len(self.users), "max": self.max}
+        return {"id": self.discovery_id, "name": self.name, "port": self.port,
+                "auth": bool(self.password), "users": len(self.users), "max": self.max}
 
     def stopping(self):
         return self.stop_ev is not None and self.stop_ev.is_set()

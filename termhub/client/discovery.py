@@ -24,17 +24,19 @@ def _parse(data, addr):
             "auth": bool(info.get("auth")),
             "users": int(info.get("users", 0)),
             "max": int(info.get("max", 0))}
-    return (addr[0], port), room
+    instance = info.get("id")
+    return (addr[0], port), room, instance if isinstance(instance, str) else ""
 
 
-def _without_loopback_duplicates(found):
-    def signature(port, room):
-        return (port, room["name"], room["auth"], room["users"], room["max"])
-
-    remote = {signature(port, room) for (ip, port), room in found.items()
-              if ip not in LOOPBACK_IPS}
-    return {addr: room for addr, room in found.items()
-            if addr[0] not in LOOPBACK_IPS or signature(addr[1], room) not in remote}
+def _register(found, instances, key, room, instance):
+    if instance:
+        previous = instances.get(instance)
+        if previous:
+            if previous[0] not in LOOPBACK_IPS or key[0] in LOOPBACK_IPS:
+                return
+            found.pop(previous, None)
+        instances[instance] = key
+    found[key] = room
 
 
 def discover(wait=DISCOVERY_WAIT):
@@ -47,6 +49,7 @@ def discover(wait=DISCOVERY_WAIT):
         except OSError:
             pass
     found = {}
+    instances = {}
     end = time.time() + wait
     while time.time() < end:
         try:
@@ -60,6 +63,6 @@ def discover(wait=DISCOVERY_WAIT):
         except Exception:
             continue
         if parsed:
-            found[parsed[0]] = parsed[1]
+            _register(found, instances, *parsed)
     sock.close()
-    return _without_loopback_duplicates(found)
+    return found
