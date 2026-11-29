@@ -24,7 +24,7 @@ Homepage = "https://github.com/nanaelie/termhub"
 Issues = "https://github.com/nanaelie/termhub/issues"
 
 [project.scripts]
-termhub = "termhub:main"
+termhub = "termhub.cli:main"
 
-[tool.setuptools]
-py-modules = ["termhub"]
+[tool.setuptools.packages.find]
+include = ["termhub*"]
