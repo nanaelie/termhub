@@ -24,6 +24,7 @@ import time
 import unicodedata
 import _thread
 from pathlib import Path
+import readline
 
 VERSION = "0.1.1"
 TCP_PORT = 5598
@@ -445,8 +446,10 @@ class Chat:
         if w.get("notice"):
             print("!! " + clean(w["notice"], 200))
         users = [clean(u, 16) for u in w.get("users", []) if isinstance(u, str)]
-        print("Connecte a '%s' en tant que [%s]. Utilisateurs : %s"
-              % (self.server_name, self.nick, ", ".join(users)))
+        print("Connecte a '%s' en tant que [%s]."
+              % (self.server_name, self.nick))
+        print("Utilisateurs : %s"
+                    % (", ".join(users)))
 
     def show(self, text):
         with self.plock:
@@ -531,7 +534,7 @@ class Chat:
         try:
             while self.alive:
                 try:
-                    line = input("> ")
+                    line = input(f"[{self.nick}] >> ")
                 except EOFError:
                     break
                 line = line.strip()
@@ -578,7 +581,6 @@ def start_host(max_clients=DEFAULT_MAX, name=None, ask_password=False, port=TCP_
     ip = local_ip()
     print("Salon '%s' demarre (max %d) sur %s:%d%s" % (
         srv.name, max_clients, ip, port, " [protege par mot de passe]" if password else ""))
-    print("Les autres lancent simplement :  termhub   (ou termhub join --host %s)" % ip)
     if headless:
         print("Mode serveur seul. Ctrl+C ou 'python termhub.py stop' pour arreter.")
         try:
@@ -661,7 +663,7 @@ def cmd_join(a):
     return 0
 
 def main():
-    ap = argparse.ArgumentParser(prog="termhub", description="Chat LAN dans le terminal.")
+    ap = argparse.ArgumentParser(prog="termhub", description="Chat LAN dans le terminal.", color=False)
     ap.add_argument("-v", "--version", action="version", version="%(prog)s " + VERSION)
     sub = ap.add_subparsers(dest="cmd")
 
@@ -690,9 +692,11 @@ def main():
     argv = sys.argv[1:]
     if not argv or argv[0] not in ("join", "start", "stop", "scan", "-h", "--help", "-v", "--version"):
         argv = ["join"] + argv
+
     a = ap.parse_args(argv)
     if a.cmd == "start" and not 1 <= a.max <= 500:
         ap.error("--max doit etre entre 1 et 500")
+
     sys.exit(a.fn(a))
 
 if __name__ == "__main__":
